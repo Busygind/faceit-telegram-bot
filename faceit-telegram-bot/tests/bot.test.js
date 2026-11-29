@@ -258,7 +258,7 @@ for (const [label, chatType, commandFields, callbackFields] of [
   ['reply outside a forum topic', 'supergroup', { message_thread_id: 123 }, { message_thread_id: 405 }],
   ['General topic', 'supergroup', { message_thread_id: 1 }, { message_thread_id: 405 }],
   ['explicit non-topic message', 'supergroup', { message_thread_id: 123, is_topic_message: false }, { message_thread_id: 405, is_topic_message: false }],
-]) test(`stats resumes after Retry-After in ${label} despite unrelated thread IDs`, async t => {
+]) test(`legacy stats continuation resumes after Retry-After in ${label} despite unrelated thread IDs`, async t => {
   let clock = 1800000000;
   const bot = await makeHarness(t, {
     now: () => clock,
@@ -269,12 +269,15 @@ for (const [label, chatType, commandFields, callbackFields] of [
         : { done: true, state: { ...state, phase: 'done' }, report: fixtureReport(state.kind, state.nickname) },
     },
   });
-  await bot.send('/stats ExplicitNick', { chatType, messageFields: commandFields });
+  const originalMessageId = await bot.send('/stats ExplicitNick', { chatType, messageFields: commandFields });
   const job = await bot.db.get('SELECT * FROM report_jobs');
   assert.equal(job.topic_id, null);
   assert.equal(JSON.parse(job.state).matches.length, 10);
-  assert.match(bot.renderedReports.at(-1).message, /подождать ещё 3 сек/);
-  const continuation = bot.sent('sendPhoto').at(-1).reply_markup.inline_keyboard[0][0].callback_data;
+  assert.equal(job.status, 'pending');
+  assert.equal(bot.sent('sendPhoto').length, 0);
+  assert.match(bot.sent().at(-1).text, /FACEIT не ответил за отведённое время/);
+  assert.equal(bot.sent().at(-1).reply_markup, undefined);
+  const continuation = `continue:${job.job_id}`;
   clock += 4;
   bot.restart();
   await bot.click(continuation, { chatType, messageFields: callbackFields });
@@ -282,7 +285,10 @@ for (const [label, chatType, commandFields, callbackFields] of [
   assert.equal(bot.advances.length, 2);
   assert.equal((await bot.store.getJob(job.job_id)).status, 'ready');
   assert.equal(bot.renderedReports.at(-1).kind, 'stats');
-  assert.ok(bot.sent('sendPhoto').every(photo => !Object.hasOwn(photo, 'message_thread_id')));
+  const [photo] = bot.sent('sendPhoto');
+  assert.equal(bot.sent('sendPhoto').length, 1);
+  assert.equal(Object.hasOwn(photo, 'message_thread_id'), false);
+  assert.deepEqual(photo.reply_parameters, { message_id: originalMessageId, allow_sending_without_reply: true });
 });
 
 test('ready checkpoint resumes an interrupted delivery without retrying a claimed photo', async (t) => {
