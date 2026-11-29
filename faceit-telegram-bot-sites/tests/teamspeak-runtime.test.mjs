@@ -70,7 +70,7 @@ function fixture(t) {
       onDiagnostic: (code, service) => diagnostics.push({ code, service }),
       onMetrics: value => metrics.push(value), onCacheEvent: () => assert.fail('TeamSpeak must not access report caches') });
     const message = { message_id: messageId, chat: { id: chatId, type: 'supergroup' },
-      from: { id: 123, is_bot: false }, message_thread_id: 77, text: '/ts' };
+      from: { id: 123, is_bot: false }, message_thread_id: 77, is_topic_message: true, text: '/ts' };
     const update = callback ? { update_id: updateId, callback_query: { id: `callback-${updateId}`, data: 'ts',
       from: message.from, message: { ...message, from: { id: 999, is_bot: true } } } }
       : { update_id: updateId, message };

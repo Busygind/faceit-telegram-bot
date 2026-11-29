@@ -40,7 +40,7 @@ function fixture(t) {
     updateId = ++nextUpdate, messageId = updateId, callback = null } = {}) {
     clock = at;
     const command = { message_id: messageId, chat: { id: chatId, type }, from: { id: 123, is_bot: false },
-      ...(topicId == null ? {} : { message_thread_id: topicId }), text: '/poll' };
+      ...(topicId == null ? {} : { message_thread_id: topicId, is_topic_message: true }), text: '/poll' };
     // A new transport and runtime on every invocation forbid accidental RAM state.
     const fetch = async (url, options) => {
       assert.equal(options.redirect, 'manual');

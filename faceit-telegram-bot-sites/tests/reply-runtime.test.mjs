@@ -36,7 +36,7 @@ function fixture(t) {
     topicId = 77, chatId = CHAT, at = clock, messageFields = {} } = {}) {
     clock = at;
     const message = { message_id: messageId, chat: { id: chatId, type: 'supergroup' }, from: { id: 123, is_bot: false },
-      ...(topicId == null ? {} : { message_thread_id: topicId }), text, ...messageFields };
+      ...(topicId == null ? {} : { message_thread_id: topicId, is_topic_message: true }), text, ...messageFields };
     const fetch = async (url, options) => {
       assert.equal(options.redirect, 'manual');
       const target = new URL(url);
