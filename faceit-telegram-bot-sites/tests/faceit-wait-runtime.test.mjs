@@ -82,7 +82,7 @@ function fixture(t, { kind = 'last', initialDelay = 0, beforeFaceit } = {}) {
   };
   const runtime = createCloudRuntime(env, { fetch, now: () => clock, setTimer, clearTimer,
     onDiagnostic: (code, service) => diagnostics.push({ code, service }), onMetrics: value => metrics.push(value), onCacheEvent: () => {} });
-  const update = { update_id: 751, message: { message_id: 751, message_thread_id: 77,
+  const update = { update_id: 751, message: { message_id: 751, message_thread_id: 77, is_topic_message: true,
     chat: { id: CHAT, type: 'supergroup' }, from: { id: 123, is_bot: false }, text: `/${kind} Player` } };
   const invoke = () => runtime(update, { startedAt: BASE });
   const webhook = createWebhook({ getEnv: () => env, getRuntime: () => runtime, now: () => BASE, onDiagnostic: () => {} });
